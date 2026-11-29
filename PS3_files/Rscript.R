@@ -14,10 +14,6 @@ library(tinytable)
 library(tibble)
 library(ggplot2)
 
-#Set path to the reproducibility package (change this to your own folder)
-path <- "C:/Users/kaito/OneDrive/Documenti/GitHub/water_project_empirical_methods_website/PS3_files"
-setwd(path)
-
 ##################################################################################
 #REPLICATION
 #####################################################################################
@@ -80,8 +76,6 @@ df_bulk <- df_bulk %>%
     values_from = value
   )
 df_bulk <- data.frame(df_bulk)
-
-df_bulk
 
 #Import country matching dataset
 df_country <- read_dta("Data/PaperData/Stata/CountryDataMatching_vs0.dta")
@@ -156,7 +150,7 @@ wb_indicators <- tibble(
 read_wb_indicator <- function(file, variable) {
   #Import Excel workbook
   df <- readxl::read_excel(
-    file.path(path, "Data", "Paperdata", "Excel", paste0("WB ", file, ".xls")),
+    file.path("Data", "Paperdata", "Excel", paste0("WB ", file, ".xls")),
     sheet = "Data",
     .name_repair = "minimal"
   )
@@ -267,7 +261,7 @@ df_merged$lnGDP <- log(df_merged$GDPpcPPP2017usd)
 #Create logarithm of total water withdrawal per capita
 df_merged$lnTotal_water_withdrawal_pc <- log(df_merged$Total_water_withdrawal_pc)
 
-#Run models to reproduce Table 3 of paper
+#3.Run models to reproduce Table 3 of paper
 #Model 1
 model_1 <- feols(
   GDP_gr ~ Freshwater_withdrawal_rIR +
@@ -298,7 +292,7 @@ model_3 <- feols(
 #Display regression results
 etable(model_1, model_2, model_3)
 
-#Create table like the one in the paper to see in Viewer
+#4.Create table like the one in the paper to see in Viewer
 
 #1.Collect models
 models <- list(
@@ -582,7 +576,7 @@ df_merged$lncn <- log(df_merged$cn)
 df_merged$lnemp <- log(df_merged$emp)
 
 #Import Rainfall data
-rainfall_files <- list.files(file.path(path, "Data/Externaldata/Climate/pre"),
+rainfall_files <- list.files(file.path("Data/Externaldata/Climate/pre"),
                     pattern = "\\.per$", full.names = TRUE)
 
 rain <- rbindlist(lapply(rainfall_files, function(f) {
