@@ -18,9 +18,13 @@ Authors:
 
 ## Structure of the repository
 
+### Replication and extension (PS3)
+
 Data files and R code for the replication and the extension (PS3) can be found under the folder "PS3_files".
 
-The R file "Rscript.R" contains the entire code used for the replication and extension process. This include:
+#### Rscript.R
+
+The R file "Rscript.R" contains the entire code used for the replication and extension process. The file can be run from top to bottom and include:
 
 -Cleaning of the raw data files provided by the authors' Replication Package. The replication package is available at https://reproducibility.worldbank.org/catalog/393
 
@@ -32,7 +36,7 @@ The R file "Rscript.R" contains the entire code used for the replication and ext
 
 -Model estimation(s) as part of the extension
 
-The R file can be run from top to bottom. 
+#### Data 
 
 The folder "Data" is organized as follows:
 
@@ -40,6 +44,7 @@ The folder "Data" is organized as follows:
 
 -"Externaldata": subfolder containing all data files retrieved by us to conduct our extension
 
+#### Figures
 
 The folder "figures" contains the figure produced by "Rscript.R", used in the report.
 
