@@ -1,2 +1,36 @@
-# water_project_empirical_methods_website
-Interactive research replication project
+# The Economics of Water Scarcity - PS3 and PS4
+
+This repository contains all data and code used to replicate and extend the results of:
+
+Frost, J., Madeira, C., & Martínez-Jaramillo, S. (2025). The economics of water scarcity (BIS Working Papers No. 1314). Bank for International Settlements. https://www.bis.org/publ/work1314.htm,
+
+together with the code used to create an interactive website where the results of our extension will be displayed.
+
+Authors:
+-Aragona Nicholas
+-Cayanga Juan Luis
+-Joho Severin Andrin
+-Pross Kaito Roland
+
+## Structure of the repository
+
+Data files and R code for the replication and the extension (PS3) can be found under the folder "PS3_files".
+
+The R file "Rscript.R" contains the entire code used for the replication and extension process. This include:
+-Cleaning of the raw data files provided by the authors' Replication Package. The replication package is available at https://reproducibility.worldbank.org/catalog/393
+-Model estimation(s) to recreate the table in the original paper
+-Creation of the figure used in the report
+-Cleaning of other data files used for our extension of the paper
+-Model estimation(s) as part of the extension
+
+The R file can be run from top to bottom. 
+
+The folder "Data" is organized as follows:
+-"Paperdata": subfolder containing all data files provided by the original paper's replication package to recreate the authors' results
+-"Externaldata": subfolder containing all data files retrieved by us to conduct our extension
+
+
+The folder "figures" contains the figure produced by "Rscript.R", used in the report.
+
+
+
