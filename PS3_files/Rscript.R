@@ -14,6 +14,8 @@ library(tinytable)
 library(tibble)
 library(ggplot2)
 
+#Use the paper's significance convention (10%/5%/1%) in all etable() outputs
+setFixest_etable(signif.code = c("***" = 0.01, "**" = 0.05, "*" = 0.1))
 ##################################################################################
 #REPLICATION
 #####################################################################################
