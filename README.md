@@ -48,5 +48,8 @@ The folder "Data" is organized as follows:
 
 The folder "figures" contains the figure produced by "Rscript.R", used in the report.
 
+## How to run
+Set the working directory to the folder "PS3_files" and run "Rscript.R" (tested with R 4.5.2). The large AQUASTAT CSV is stored with Git LFS; it is included in the "Download ZIP" archive, or clone the repo with Git LFS installed.
+
 
 
