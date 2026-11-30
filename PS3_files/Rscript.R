@@ -16,6 +16,10 @@ library(ggplot2)
 
 #Use the paper's significance convention (10%/5%/1%) in all etable() outputs
 setFixest_etable(signif.code = c("***" = 0.01, "**" = 0.05, "*" = 0.1))
+
+#Reminder: Set your working directory as this file's position in your cloned repository
+#(under PS3_files)
+
 ##################################################################################
 #REPLICATION
 #####################################################################################
