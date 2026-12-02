@@ -186,6 +186,20 @@ header[data-testid="stHeader"] { background: transparent; }
 .legend-nums, .legend-ends { display: flex; justify-content: space-between; margin-top: 0.2rem; }
 .legend-ends { font-size: 0.75rem; }
 
+/* Equation: never show a scroll bar */
+[data-testid="stLatex"], [data-testid="stLatex"] *, .katex-display { overflow: visible !important; }
+
+/* Regression table */
+.reg-wrap { overflow-x: auto; }
+table.reg { width: 100%; border-collapse: collapse; font-size: 0.95rem; color: var(--ink);
+  border-top: 2px solid var(--navy); border-bottom: 2px solid var(--navy); }
+table.reg th, table.reg td { border: none; padding: 0.4rem 0.6rem; text-align: center; line-height: 1.4; }
+table.reg th:first-child, table.reg td:first-child { text-align: left; }
+table.reg thead th { border-bottom: 1px solid var(--navy); color: var(--navy); font-weight: 600; }
+table.reg tr.group td { font-weight: 600; color: var(--navy); padding-top: 0.8rem; }
+table.reg td span { color: var(--muted); font-size: 0.88rem; }
+table.reg tbody.stats { border-top: 1px solid var(--navy); }
+
 /* ---------- Phones and narrow windows ---------- */
 @media (max-width: 640px) {
   .block-container, [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
@@ -198,5 +212,7 @@ header[data-testid="stHeader"] { background: transparent; }
   .stTabs [role="tablist"] { gap: 0.6rem; }
   .stTabs [role="tab"] p { font-size: 0.86rem !important; }
   .legend { max-width: none; margin-left: 0; }
+  table.reg { font-size: 0.8rem; }
+  table.reg th, table.reg td { padding: 0.35rem 0.25rem; }
+  .katex-display { font-size: 0.66em; }
 }
-

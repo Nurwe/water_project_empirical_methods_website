@@ -131,6 +131,70 @@ def placeholder(text):
     st.markdown(f'<p class="placeholder">{text}</p>', unsafe_allow_html=True)
 
 
+# --- Results of the paper's main table (files built by PS_4/prepare_results.R from the group's R code) ---
+RED = "#c0392b"
+FIT_RANGE = (-30, 40)  # vertical axis of the fitted-values chart
+MODELS = {  # R variable name -> label, in the order of the table's columns
+    "Freshwater_withdrawal_rIR": "(1) % of internal resources",
+    "FreshwaterWithdrawal_rtrwr": "(2) % of renewable resources",
+    "WaterStress": "(3) % of available freshwater",
+}
+
+
+@st.cache_data
+def load_result(name):
+    return pd.read_csv(Path(__file__).parent / "data" / f"paper_{name}.csv")
+
+
+def stars(p):
+    return "***" if p < 0.01 else "**" if p < 0.05 else "*" if p < 0.1 else ""
+
+
+def est(x):
+    return f"{x:.3f}".replace("-", "−")
+
+
+def table3_html(t):
+    def row(label, term):
+        cells = ""
+        for m in (1, 2, 3):
+            r = t[(t["model"] == m) & (t["term"] == term)]
+            cells += (f"<td>{est(r['estimate'].iloc[0])}{stars(r['p'].iloc[0])}<br>"
+                      f"<span>({r['se'].iloc[0]:.3f})</span></td>" if len(r) else "<td></td>")
+        return f"<tr><td>{label}</td>{cells}</tr>"
+
+    def group(label):
+        return f'<tr class="group"><td colspan="4">{label}</td></tr>'
+
+    def stat(label, col, fmt):
+        return f"<tr><td>{label}</td>" + "".join(
+            f"<td>{t.loc[t['model'] == m, col].iloc[0]:{fmt}}</td>" for m in (1, 2, 3)) + "</tr>"
+
+    return ('<div class="reg-wrap"><table class="reg"><thead><tr><th>Outcome: GDP growth (%)</th>'
+            "<th>(1)</th><th>(2)</th><th>(3)</th></tr></thead><tbody>"
+            + group("Water scarcity: freshwater withdrawal")
+            + "".join(row(label[4:], term) for term, label in MODELS.items())
+            + group("Water use") + row("ln(water use per person)", "lnTotal_water_withdrawal_pc")
+            + group("Control") + row("ln(GDP per person, PPP)", "lnGDP")
+            + '</tbody><tbody class="stats">'
+            + "<tr><td>Country and year fixed effects</td><td>yes</td><td>yes</td><td>yes</td></tr>"
+            + stat("Observations", "n", ",") + stat("Countries", "countries", "d") + stat("R²", "r2", ".3f")
+            + "</tbody></table></div>").replace("*", "&#42;")
+
+
+def result_style(fig):
+    """Shared look of the charts in the Results tab."""
+    axis = dict(gridcolor="#e3e9ef", zeroline=True, zerolinecolor="#c9d3dd", fixedrange=True)
+    fig.update_xaxes(**axis)
+    fig.update_yaxes(**axis)
+    fig.update_layout(height=430, margin=dict(l=10, r=10, t=10, b=10), dragmode=False,
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family=FONT, color="#1b2a3a"),
+                      legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom"),
+                      hoverlabel=dict(bgcolor="white", bordercolor="#d5dde5", font=dict(family=FONT, size=13)))
+    return fig
+
+
 # "Copy link" button, drawn on top of the banner's top-right corner (see .st-key-share in style.css)
 with st.container(key="share"):
     components.html(
@@ -331,9 +395,53 @@ with tab_results:
     section("Findings", "Main results")
     placeholder("The paper's main results and the arguments behind them.")
 
-    section("Estimates", "Regression table")
+    section("The paper", "Main table",
+            "Table 3 of the paper: yearly GDP growth and water scarcity. "
+            "Our replication gives the same numbers.")
     with st.container(border=True):
-        placeholder("Main coefficient table.")
+        st.latex(r"""\begin{aligned}\text{GDP growth}_{c,t} ={}& \beta\,\text{Scarcity}_{c,t} \\
+                     &+ \gamma_1 \ln(\text{Water use per person})_{c,t} \\
+                     &+ \gamma_2 \ln(\text{GDP per person})_{c,t} \\
+                     &+ \alpha_c + \delta_t + \varepsilon_{c,t}\end{aligned}""")
+        st.markdown(table3_html(load_result("table3")), unsafe_allow_html=True)
+        st.caption("c = country, t = year; α and δ are country and year fixed effects; ε is the error. "
+                   "Standard errors in parentheses, clustered by country. "
+                   "\\*\\*\\* p < 0.01, \\*\\* p < 0.05, \\* p < 0.10.")
+
+    section("The paper", "Fitted regression",
+            "Choose how water scarcity is measured.")
+    labels = list(MODELS.values())
+    choice = st.radio("Scarcity measure", labels, horizontal=True, key="model")
+    number = labels.index(choice) + 1
+    coefs = load_result("table3")
+    main = coefs[(coefs["model"] == number) & (coefs["term"] == list(MODELS)[number - 1])].iloc[0]
+
+    with st.container(border=True):
+        st.markdown(f"**Fitted and actual growth** · R² = **{main['r2']:.3f}** "
+                    f"(the model explains {main['r2'] * 100:.0f} % of the differences in growth)")
+        fit = load_result("fit")
+        fit = fit[fit["model"] == number]
+        shown = fit[fit["actual"].between(*FIT_RANGE)]
+        fig4 = go.Figure([
+            go.Scatter(x=shown["fitted"], y=shown["actual"], mode="markers", name="One country in one year",
+                       marker=dict(size=5, color="#1d6fa5", opacity=0.3), customdata=shown[["country", "year"]],
+                       hovertemplate="<b>%{customdata[0]}, %{customdata[1]}</b><br>Fitted: %{x:.1f} %"
+                                     "<br>Actual: %{y:.1f} %<extra></extra>"),
+            go.Scatter(x=[-10, 22], y=[-10, 22], mode="lines", line=dict(color=RED, width=2),
+                       name="Perfect fit", hoverinfo="skip"),
+        ])
+        fig4.update_xaxes(title="GDP growth fitted by the model (%)", range=[-10, 23])
+        fig4.update_yaxes(title="Actual GDP growth (%)", range=list(FIT_RANGE))
+        st.plotly_chart(result_style(fig4), use_container_width=True, key="fit_chart",
+                        config={"displayModeBar": False})
+        st.caption("The closer a dot is to the red line, the better the model fits that country and year. "
+                   f"To keep the chart readable, {len(fit) - len(shown)} of {len(fit):,} country-years with actual "
+                   f"growth below −{-FIT_RANGE[0]} % or above {FIT_RANGE[1]} % are not shown. Most of the fit comes from "
+                   f"the country and year effects: scarcity, water use and GDP per person explain only about "
+                   f"{main['within_r2'] * 100:.1f} % of what those effects leave unexplained.")
+
+    section("Our work", "Extension")
+    placeholder("Our extension's results.")
 
 # --- Tab 4: exam-style questions ---
 with tab_questions:
