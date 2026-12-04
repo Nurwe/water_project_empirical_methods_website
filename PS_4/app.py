@@ -293,6 +293,85 @@ def result_style(fig):
     return fig
 
 
+# --- Extension: growth split into the pieces of our regression (files from PS_4/prepare_extension.R) ---
+PIECES = {  # column -> (label, colour)
+    "capital": ("Capital", "#4c78a8"),
+    "workers": ("Workers", "#f58518"),
+    "scarcity": ("Water scarcity", "#0e7c86"),
+    "water_use": ("Water use", "#7fb3d5"),
+    "drought": ("Drought", "#8c564b"),
+    "fixed_effects": ("Fixed effects (country + year)", "#9aa8b6"),
+    "country_effect": ("Country fixed effect", "#9aa8b6"),
+    "year_effect": ("Year fixed effect", "#d0d8e0"),
+    "unexplained": ("Unexplained", "#e45756"),
+}
+EXT_TERMS = {"capital": "lncn_diff", "workers": "lnemp_diff", "water_use": "lnTotal_water_withdrawal_diff",
+             "drought": "drought"}
+
+
+def load_extension(name):
+    path = Path(__file__).parent / "data" / f"extension_{name}.csv"
+    return read_data(path, path.stat().st_mtime)
+
+
+def growth_parts_chart(d, by, split_fe=False, marks=None):
+    """Stacked bars: each piece of growth; diamond = actual growth. by: 'year' or 'decade'.
+    split_fe: show country and year fixed effects as two pieces instead of one.
+    marks: significance stars per piece, shown in the legend."""
+    marks = marks or {}
+    d = d.assign(fixed_effects=d["country_effect"] + d["year_effect"])
+    drop = "fixed_effects" if split_fe else ("country_effect", "year_effect")
+    cols = [c for c in PIECES if c not in drop]
+    if by == "decade":
+        d = d.assign(period=(d["year"] // 10 * 10)).groupby("period")[cols + ["actual"]].mean().reset_index()
+        d["x"] = d["period"].astype(str) + "s"
+    else:
+        d = d.assign(x=d["year"])
+
+    def traces(rows):
+        out = [go.Bar(x=rows["x"], y=rows[c], name=PIECES[c][0] + marks.get(c, ""), marker_color=PIECES[c][1],
+                      marker_line_width=0, hovertemplate=f"{PIECES[c][0]}: %{{y:+.2f}} points<extra></extra>")
+               for c in cols]
+        out.append(go.Scatter(x=rows["x"], y=rows["actual"], mode="markers", name="Actual growth",
+                              marker=dict(symbol="diamond", size=10, color="#111111",
+                                          line=dict(color="#ffffff", width=1)),
+                              hovertemplate="<b>Actual growth: %{y:.2f} %</b><extra></extra>"))
+        return out
+
+    fig = go.Figure(traces(d))
+    if by == "year":  # play button: bars appear year by year
+        xs = d["x"].tolist()
+        fig.frames = [go.Frame(name=str(x), data=traces(d[d["x"] <= x])) for x in xs]
+        step = dict(frame=dict(duration=200, redraw=True), transition=dict(duration=0), fromcurrent=False)
+        jump = dict(frame=dict(duration=0, redraw=True), transition=dict(duration=0), mode="immediate")
+        fig.update_layout(
+            updatemenus=[dict(type="buttons", direction="left", showactive=False, x=0.1, xanchor="right",
+                              y=0, yanchor="top", pad=dict(r=10, t=60), buttons=[
+                                  dict(label="&#9654;", method="animate", args=[None, step]),
+                                  dict(label="&#9724;", method="animate", args=[[None], jump])])],
+            sliders=[dict(active=len(xs) - 1, x=0.1, len=0.9, y=0, yanchor="top", pad=dict(b=10, t=50),
+                          currentvalue=dict(prefix="Up to ", font=dict(size=14, color=NAVY)),
+                          steps=[dict(label=str(x), method="animate", args=[[str(x)], jump]) for x in xs])])
+        fig.update_xaxes(range=[min(xs) - 1, max(xs) + 1])
+        pos = d[cols].clip(lower=0).sum(axis=1).max()
+        neg = d[cols].clip(upper=0).sum(axis=1).min()
+        top, bottom = max(pos, d["actual"].max()), min(neg, d["actual"].min())
+        fig.update_yaxes(range=[bottom - 1, top + 1])
+    else:
+        fig.update_xaxes(type="category")
+    fig.add_hline(y=0, line=dict(color="#5b6b7c", width=1))
+    fig.update_xaxes(gridcolor="#e3e9ef", fixedrange=True)
+    fig.update_yaxes(title="Contribution to GDP growth (percentage points)", gridcolor="#e3e9ef",
+                     zeroline=False, fixedrange=True)
+    fig.update_layout(barmode="relative", bargap=0.25, height=560 if by == "year" else 460,
+                      margin=dict(l=10, r=10, t=10, b=10), dragmode=False, hovermode="x unified",
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family=FONT, color="#1b2a3a"),
+                      legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom", traceorder="normal"),
+                      hoverlabel=dict(bgcolor="white", bordercolor="#d5dde5", font=dict(family=FONT, size=12)))
+    return fig
+
+
 # "Copy link" button, drawn on top of the banner's top-right corner (see .st-key-share in style.css)
 with st.container(key="share"):
     components.html(
@@ -561,6 +640,40 @@ with tab_results:
 
     section("Our work", "Extension")
     placeholder("Our extension's results.")
+
+    section("Our work", "What drives growth, year by year",
+            "Each bar splits one year's GDP growth into the pieces of our extension's regression: "
+            "each variable's coefficient times how much that variable changed.")
+    parts_all = load_extension("growth_parts")
+    e1, e2, e3 = st.columns([2, 2.4, 1.3])
+    countries_ext = sorted(parts_all["country"].unique())
+    ext_country = e1.selectbox("Country", countries_ext, index=countries_ext.index("Switzerland"), key="ext_country")
+    ext_choice = e2.selectbox("Scarcity measure", list(MODELS.values()), key="ext_model")
+    ext_by = e3.radio("Show", ["Every year", "By decade"], key="ext_by")
+    split_fe = st.toggle("Show country and year fixed effects separately", key="ext_split_fe")
+    ext_model = list(MODELS.values()).index(ext_choice) + 1
+    d_ext = parts_all[(parts_all["model"] == ext_model) & (parts_all["country"] == ext_country)].sort_values("year")
+    ce = load_extension("coefs")
+    ce = ce[ce["model"] == ext_model].set_index("term")
+    sc = ce.loc[ce.index.str.endswith("_diff") & ce.index.str.contains("Freshwater|WaterStress")].iloc[0]
+    marks = {"scarcity": stars(sc["p"]), **{c: stars(ce.loc[t, "p"]) for c, t in EXT_TERMS.items()}}
+    with st.container(border=True):
+        if len(d_ext):
+            st.plotly_chart(growth_parts_chart(d_ext, "year" if ext_by == "Every year" else "decade", split_fe,
+                                               marks),
+                            use_container_width=True, key="growth_parts", config={"displayModeBar": False})
+        else:
+            placeholder("No year with all the variables for this country.")
+        betas = [("Water scarcity", sc)] + [(PIECES[c][0], ce.loc[t]) for c, t in EXT_TERMS.items()]
+        st.caption("Coefficients used: " + " · ".join(
+            f"{n} {est(r['estimate'])}{stars(r['p'])}" for n, r in betas)
+            + f" (N = {int(ce['n'].iloc[0]):,}). Stars show how significant each coefficient is: "
+            "\*\*\* p < 0.01, \*\* p < 0.05, \* p < 0.10; no star = not significant. "
+            "Pieces add up to actual growth (♦). "
+            "**Fixed effects:** the country fixed effect (the country's usual growth) plus the year fixed effect "
+            "(shocks shared by all countries that year, e.g. 2009, 2020). "
+            "**Unexplained** is what the model does not explain. "
+            "This splits the model's prediction; it does not show what caused growth.")
 
 # --- Tab 4: exam-style questions ---
 with tab_questions:
