@@ -1,6 +1,7 @@
 """Builds PS_4/data/panel.csv, the one data file the website reads.
 
-Same steps as PS3_files/Rscript.R (merge, name matching, cap at 100, SPI, drought rule).
+Same steps as PS3_files/Rscript.R (merge, name matching, cap at 100, SPI, drought rule,
+capital and workers from the Penn World Table file used in the extension).
 Adapted for display: no 99th-percentile winsorization (that is only needed for the regressions)
 and only the columns the website shows.
 
@@ -161,14 +162,23 @@ def read_climate():
     return pd.concat(frames).rename(columns={"YEAR": "Year", "ANN": "rain_mm"})
 
 
+def read_pwt():
+    """Capital stock and persons employed (Penn World Table), as merged in Rscript.R's extension."""
+    pwt = pd.read_csv(DATA / "Externaldata" / "df_pwt.csv", usecols=["iso3", "year", "cn", "emp"],
+                      encoding="utf-8-sig")
+    pwt["capital"] = pwt["cn"] / 1000  # millions -> billions of 2017 US dollars
+    return pwt.rename(columns={"year": "Year", "emp": "workers"})[["iso3", "Year", "capital", "workers"]]
+
+
 def build():
     df = read_world_bank().merge(read_aquastat(), on=["iso3", "Year"], how="inner")
     for v in ["ws_internal", "ws_renewable", "ws_stress"]:
         df[v] = df[v].clip(upper=100)  # capped at 100, as in the paper
     df = df.merge(read_climate(), on=["CountryName", "Year"], how="left")
+    df = df.merge(read_pwt(), on=["iso3", "Year"], how="left")
     df = df.rename(columns={"CountryName": "country", "Year": "year", "Reg": "region"})
     cols = ["country", "iso3", "region", "year", "ws_renewable", "ws_internal", "ws_stress",
-            "withdrawal_pc", "gdp_growth", "gdp_pc", "rain_mm", "spi", "drought"]
+            "withdrawal_pc", "gdp_growth", "gdp_pc", "capital", "workers", "rain_mm", "spi", "drought"]
     return df[cols].sort_values(["country", "year"])
 
 

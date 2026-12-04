@@ -29,38 +29,57 @@ MAP_START = 1990  # before 1990 fewer than about 100 countries have data
 # lo/hi: ends of the colour scale (values beyond them get the end colour); log: colours on a log scale.
 VARIABLES = {
     "Water scarcity: % of renewable resources": dict(
-        col="ws_renewable", scale="OrRd", unit="% of renewable water withdrawn", lo=0, hi=100,
+        col="ws_renewable", source="paper", scale="OrRd", unit="% of renewable water withdrawn", lo=0, hi=100,
         fmt=".1f", suffix=" %", low="little water used", high="100 or more",
         definition="Freshwater withdrawn as a share of all renewable water resources. "
                    "Capped at 100, as in the paper."),
     "Water scarcity: % of internal resources": dict(
-        col="ws_internal", scale="OrRd", unit="% of internal water withdrawn", lo=0, hi=100,
+        col="ws_internal", source="paper", scale="OrRd", unit="% of internal water withdrawn", lo=0, hi=100,
         fmt=".1f", suffix=" %", low="little water used", high="100 or more",
         definition="Freshwater withdrawn as a share of the renewable water that originates inside the "
                    "country. Capped at 100, as in the paper."),
     "Water scarcity: % of available freshwater": dict(
-        col="ws_stress", scale="OrRd", unit="% of available freshwater withdrawn", lo=0, hi=100,
+        col="ws_stress", source="paper", scale="OrRd", unit="% of available freshwater withdrawn", lo=0, hi=100,
         fmt=".1f", suffix=" %", low="little water used", high="100 or more",
         definition="Water stress (SDG 6.4.2): freshwater withdrawn as a share of the renewable water left "
                    "after the needs of nature. Capped at 100, as in the paper."),
     "Water use per person": dict(
-        col="withdrawal_pc", scale="Blues", unit="m³ per person per year", lo=10, hi=5000, log=True,
+        col="withdrawal_pc", source="paper", scale="Blues", unit="m³ per person per year", lo=10, hi=5000, log=True,
         fmt=",.0f", suffix=" m³", low="less water", high="more water",
         definition="Total water withdrawn per person and year. Colours use a log scale."),
     "GDP growth": dict(
-        col="gdp_growth", scale="RdBu", unit="% per year", lo=-10, hi=10,
+        col="gdp_growth", source="paper", scale="RdBu", unit="% per year", lo=-10, hi=10,
         fmt=".1f", suffix=" %", low="shrinking", high="growing",
         definition="Yearly growth of real GDP. Colours stop at −10 and +10; hover shows the exact value."),
     "GDP per person": dict(
-        col="gdp_pc", scale="Greens", unit="2017 US dollars (PPP)", lo=500, hi=100000, log=True,
+        col="gdp_pc", source="paper", scale="Greens", unit="2017 US dollars (PPP)", lo=500, hi=100000, log=True,
         fmt=",.0f", suffix=" $", low="poorer", high="richer",
         definition="GDP per person in 2017 US dollars, adjusted for prices (PPP). Colours use a log scale."),
+    "Capital stock": dict(
+        col="capital", source="added", scale="Purples", unit="billion 2017 US dollars (PPP)", lo=1, hi=20000,
+        log=True, fmt=",.1f", suffix=" bn $", low="less capital", high="more capital",
+        definition="Value of a country's buildings, machines and equipment (Penn World Table). "
+                   "Colours use a log scale."),
+    "Workers": dict(
+        col="workers", source="added", scale="YlGn", unit="million people employed", lo=0.05, hi=500,
+        log=True, fmt=",.2f", suffix=" m", low="fewer workers", high="more workers",
+        definition="Number of people with a job (Penn World Table). Colours use a log scale."),
     "Rainfall compared with normal (SPI)": dict(
-        col="spi", scale="BrBG", unit="standard deviations from the 1961–90 normal", lo=-3, hi=3,
+        col="spi", source="added", scale="BrBG", unit="standard deviations from the 1961–90 normal", lo=-3, hi=3,
         fmt=".2f", suffix="", low="drier than normal", high="wetter than normal",
         definition="Yearly rainfall compared with the country's 1961–90 average. 0 = normal year; "
                    "a drought starts below −1. Colours stop at −3 and +3."),
 }
+
+
+SOURCE_NOTE = ("**Paper's data:** water (FAO AQUASTAT) and GDP (World Bank). "
+               "**Added by us** for the extension: rainfall and drought (CRU climate data), "
+               "capital and workers (Penn World Table).")
+
+
+def label(name):
+    """Variable name as shown in menus: our additions are marked."""
+    return f"{name} · added by us" if VARIABLES[name]["source"] == "added" else name
 
 
 @st.cache_data
@@ -129,6 +148,80 @@ def section(eyebrow, title, lead=None):
 
 def placeholder(text):
     st.markdown(f'<p class="placeholder">{text}</p>', unsafe_allow_html=True)
+
+
+# --- Country chart over time (Explore the Data tab) ---
+LINE_COLORS = ["#0b2545", "#1d6fa5", "#7fb3d5", "#0e7c86", "#2e8b57", "#c0392b",
+               "#8e44ad", "#b9770e", "#6c7a89"]
+
+
+def country_chart(one, names):
+    """All chosen variables in one chart. Same unit: real values. Different units: each line scaled
+    from the country's lowest year (0) to its highest year (100); hover always shows the real value."""
+    units = {VARIABLES[n]["unit"] for n in names}
+    scaled = len(units) > 1
+    fig = go.Figure()
+    series = []  # (x, y, real values) per line, for the animation frames
+    for n in names:
+        info = VARIABLES[n]
+        y = one[info["col"]]
+        if scaled:
+            lo, hi = y.min(), y.max()
+            y = (y - lo) / (hi - lo) * 100 if hi > lo else y * 0 + 50
+        series.append((one["year"], y, one[info["col"]]))
+        color = LINE_COLORS[list(VARIABLES).index(n) % len(LINE_COLORS)]
+        fig.add_trace(go.Scatter(
+            x=one["year"], y=y, customdata=one[info["col"]], mode="lines+markers", name=label(n),
+            line=dict(color=color, width=2.2, dash="dot" if info["source"] == "added" else "solid"),
+            marker=dict(size=4, color=color), connectgaps=False,
+            hovertemplate=f"{n}: %{{customdata:{info['fmt']}}}{info['suffix']}<extra></extra>"))
+    # Drought spells shaded
+    spans = []
+    for yr in one.loc[one["drought"] == 1, "year"]:
+        if spans and yr == spans[-1][1] + 1:
+            spans[-1][1] = yr
+        else:
+            spans.append([yr, yr])
+    for a, b in spans:
+        fig.add_vrect(x0=a - 0.5, x1=b + 0.5, fillcolor="#e8a33d", opacity=0.16, line_width=0, layer="below")
+    # Play button: frame for each year shows the lines up to that year
+    years = one["year"].tolist()
+    fig.frames = [go.Frame(name=str(yr), data=[go.Scatter(x=x[x <= yr], y=y[x <= yr], customdata=c[x <= yr])
+                                               for x, y, c in series]) for yr in years]
+    step = dict(frame=dict(duration=150, redraw=False), transition=dict(duration=0), fromcurrent=True)
+    jump = dict(frame=dict(duration=0, redraw=False), transition=dict(duration=0), mode="immediate")
+    fig.update_layout(
+        updatemenus=[dict(type="buttons", direction="left", showactive=False, x=0.1, xanchor="right",
+                          y=0, yanchor="top", pad=dict(r=10, t=95), buttons=[
+                              dict(label="&#9654;", method="animate",
+                                   args=[None, {**step, "fromcurrent": False}]),
+                              dict(label="&#9724;", method="animate", args=[[None], jump])])],
+        sliders=[dict(active=len(years) - 1, x=0.1, len=0.9, y=0, yanchor="top", pad=dict(b=10, t=85),
+                      currentvalue=dict(prefix="Up to ", font=dict(size=14, color=NAVY)),
+                      steps=[dict(label=str(yr), method="animate", args=[[str(yr)], jump]) for yr in years])])
+    pad = 1
+    fig.update_xaxes(range=[min(years) - pad, max(years) + pad])
+    if scaled:
+        fig.update_yaxes(range=[-5, 105])
+    else:
+        vals = pd.concat([c for _, _, c in series]).dropna()
+        log_axis = all(VARIABLES[n].get("log") for n in names)
+        if log_axis:
+            vals = np.log10(vals[vals > 0])
+        spread = (vals.max() - vals.min()) * 0.06 or 1
+        fig.update_yaxes(range=[vals.min() - spread, vals.max() + spread])
+    one_unit = next(iter(units)) if units else ""
+    log = not scaled and names and all(VARIABLES[n].get("log") for n in names)
+    fig.update_yaxes(title="Scaled: 0 = country's lowest year, 100 = highest" if scaled else one_unit,
+                     type="log" if log else "linear", gridcolor="#e3e9ef", zeroline=not scaled,
+                     zerolinecolor="#c9d3dd", fixedrange=True)
+    fig.update_xaxes(gridcolor="#e3e9ef", fixedrange=True)
+    fig.update_layout(height=560, margin=dict(l=10, r=10, t=10, b=10), dragmode=False, hovermode="x unified",
+                      paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
+                      font=dict(family=FONT, color="#1b2a3a"), showlegend=True,
+                      legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom"),
+                      hoverlabel=dict(bgcolor="white", bordercolor="#d5dde5", font=dict(family=FONT, size=12)))
+    return fig, scaled
 
 
 # --- Results of the paper's main table (files built by PS_4/prepare_results.R from the group's R code) ---
@@ -277,7 +370,7 @@ with tab_data:
             "Pick a variable and press play to see how it changes over time. "
             "Hover over a country to see its values.")
     panel = load_panel()
-    variable = st.selectbox("Variable", list(VARIABLES))
+    variable = st.selectbox("Variable", list(VARIABLES), format_func=label, help=SOURCE_NOTE)
     info = VARIABLES[variable]
     lo, hi = info["lo"], info["hi"]  # same colour range for all years, so changes over time are visible
 
@@ -340,26 +433,47 @@ with tab_data:
     )
 
     # Country details: pick a country from the list
-    section("By country", "Country details", "All variables for one country, year by year.")
+    section("By country", "Country details", "Pick a country to see how its variables changed over time.")
     countries = sorted(panel["country"].unique())
     country = st.selectbox("Country", countries, index=countries.index("Switzerland"))
-    table = panel[panel["country"] == country].set_index("year").sort_index(ascending=False)
+    one = panel[panel["country"] == country].sort_values("year")
+    paper_vars = [n for n, v in VARIABLES.items() if v["source"] == "paper"]
+    added_vars = [n for n, v in VARIABLES.items() if v["source"] == "added"]
+    picked = st.pills("From the paper's data", paper_vars, selection_mode="multi", key="vars_paper",
+                      default=["Water scarcity: % of renewable resources", "GDP growth"])
+    picked += st.pills("Added by us (extension)", added_vars, selection_mode="multi", key="vars_added")
+    with st.container(border=True):
+        names = [n for n in VARIABLES if n in picked]  # keep a fixed order
+        if names:
+            fig_c, scaled = country_chart(one, names)
+            st.plotly_chart(fig_c, use_container_width=True, key="country_chart", config={"displayModeBar": False})
+            st.caption(("The variables have different units, so each line runs from the country's lowest year (0) "
+                        "to its highest (100). Hover to see the real values. " if scaled else "")
+                       + "Press ▶ to watch the lines build up year by year. Dotted lines: data we added. "
+                       "Shaded years: drought. Gaps: no data that year.")
+        else:
+            placeholder("Pick at least one variable above.")
+        st.caption(SOURCE_NOTE)
+    table = one.set_index("year").sort_index(ascending=False)
     table = table[[v["col"] for v in VARIABLES.values()] + ["drought"]]
     table["drought"] = table["drought"].map({0: "no", 1: "yes"})
-    table.columns = [*VARIABLES, "Drought"]
+    table.columns = [*map(label, VARIABLES), "Drought · added by us"]
     table.index = table.index.astype(str)
     table.index.name = "Year"
-    st.dataframe(table.round(2), use_container_width=True, height=320)
+    with st.expander("All values as a table"):
+        st.dataframe(table.round(2), use_container_width=True, height=320)
 
     section("Interactive", "All countries together",
             "Look at one variable, or two against each other. Hover over a point to see the country.")
     mode = st.radio("Show", ["One variable", "Two variables"], horizontal=True, label_visibility="collapsed")
     c1, c2, c3 = st.columns([2, 2, 1.4])
     names = list(VARIABLES)
-    x_name = c1.selectbox("Variable" if mode == "One variable" else "Horizontal axis", names, key="x_var")
+    x_name = c1.selectbox("Variable" if mode == "One variable" else "Horizontal axis", names, key="x_var",
+                          format_func=label, help=SOURCE_NOTE)
     y_name = None
     if mode == "Two variables":
-        y_name = c2.selectbox("Vertical axis", names, index=names.index("GDP per person"), key="y_var")
+        y_name = c2.selectbox("Vertical axis", names, index=names.index("GDP per person"), key="y_var",
+                              format_func=label)
     year = c3.select_slider("Year", years, value=years[-1], key="scatter_year")
     vx, vy = VARIABLES[x_name], VARIABLES[y_name] if y_name else None
     points = by_year[year].dropna(subset=[v["col"] for v in (vx, vy) if v])
