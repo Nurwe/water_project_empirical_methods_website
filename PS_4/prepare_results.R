@@ -24,3 +24,19 @@ fit <- do.call(rbind, lapply(1:3, function(j) {
              actual = round(d$GDP_gr, 3), fitted = round(fitted(m), 3))
 }))
 write.csv(fit, file.path(out, "paper_fit.csv"), row.names = FALSE, fileEncoding = "UTF-8")
+
+# What-if calculator: each country's typical year in the paper's model
+# typical = country fixed effect + average year effect + coefficients x the country's average values
+whatif <- do.call(rbind, lapply(1:3, function(j) {
+  m <- models_figure[[j]]
+  d <- df_merged[obs(m), ]
+  fe <- fixef(m)
+  x <- names(scarcity)[j]
+  d$fit_no_year <- fitted(m) - fe$Year[as.character(d$Year)]
+  agg <- aggregate(cbind(fit_no_year, scarcity_avg = d[[x]], ln_water = lnTotal_water_withdrawal_pc,
+                         ln_gdp = lnGDP) ~ CountryName, data = d, FUN = mean)
+  data.frame(model = j, country = agg$CountryName,
+             typical = agg$fit_no_year + mean(fe$Year[as.character(d$Year)]),
+             scarcity_avg = agg$scarcity_avg, water_pc_avg = exp(agg$ln_water), gdp_pc_avg = exp(agg$ln_gdp))
+}))
+write.csv(whatif, file.path(out, "paper_whatif.csv"), row.names = FALSE, fileEncoding = "UTF-8")
