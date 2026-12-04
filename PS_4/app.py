@@ -341,9 +341,15 @@ def growth_parts_chart(d, by, split_fe=False, marks=None):
     fig = go.Figure(traces(d))
     if by == "year":  # play button: bars appear year by year
         xs = d["x"].tolist()
-        fig.frames = [go.Frame(name=str(x), data=traces(d[d["x"] <= x])) for x in xs]
-        step = dict(frame=dict(duration=200, redraw=True), transition=dict(duration=0), fromcurrent=False)
-        jump = dict(frame=dict(duration=0, redraw=True), transition=dict(duration=0), mode="immediate")
+        # Every frame keeps all bars (later years at height 0), so no new bar is ever created during the
+        # animation: new bars are drawn black for a moment before they get their colour.
+        def frame(x):
+            shown = d["x"] <= x
+            return [go.Bar(y=d[c].where(shown, 0)) for c in cols] + [go.Scatter(y=d["actual"].where(shown))]
+
+        fig.frames = [go.Frame(name=str(x), data=frame(x)) for x in xs]
+        step = dict(frame=dict(duration=200, redraw=False), transition=dict(duration=0), fromcurrent=False)
+        jump = dict(frame=dict(duration=0, redraw=False), transition=dict(duration=0), mode="immediate")
         fig.update_layout(
             updatemenus=[dict(type="buttons", direction="left", showactive=False, x=0.1, xanchor="right",
                               y=0, yanchor="top", pad=dict(r=10, t=60), buttons=[
