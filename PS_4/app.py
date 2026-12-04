@@ -83,8 +83,13 @@ def label(name):
 
 
 @st.cache_data
+def read_data(path, changed):
+    """Read a data file once; `changed` (the file's time stamp) makes the cache reload after an update."""
+    return pd.read_csv(path)
+
+
 def load_panel():
-    return pd.read_csv(DATA_FILE)
+    return read_data(DATA_FILE, DATA_FILE.stat().st_mtime)
 
 
 @st.cache_data
@@ -234,9 +239,9 @@ MODELS = {  # R variable name -> label, in the order of the table's columns
 }
 
 
-@st.cache_data
 def load_result(name):
-    return pd.read_csv(Path(__file__).parent / "data" / f"paper_{name}.csv")
+    path = Path(__file__).parent / "data" / f"paper_{name}.csv"
+    return read_data(path, path.stat().st_mtime)
 
 
 def stars(p):
