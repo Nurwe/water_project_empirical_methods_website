@@ -822,10 +822,19 @@ with tab_results:
 with tab_questions:
     section("Test yourself", "Questions",
             "Three exam-style questions. Think first, then open the answer.")
+    QUESTIONS = {
+        3: "Someone suggests using a country's own rainfall as an instrument for water scarcity. "
+           "The idea: a dry year makes water scarcer, and nobody can choose the weather. "
+           "Why might rainfall not be a good instrument here? Think about both conditions "
+           "a valid instrument has to meet.",
+    }
     for i in range(1, 4):
         with st.container(border=True):
             st.markdown(f"**Question {i}**")
-            placeholder("Question text.")
+            if i in QUESTIONS:
+                st.markdown(QUESTIONS[i])
+            else:
+                placeholder("Question text.")
             with st.expander("Show answer"):
                 placeholder("Answer.")
 
