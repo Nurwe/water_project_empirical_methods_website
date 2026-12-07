@@ -432,8 +432,10 @@ st.markdown(
         · Jon Frost, Carlos Madeira and
         Serafín Martínez Jaramillo · BIS Working Papers No 1314, December 2025
       </div>
-      <div class="summary"><b>In short:</b> placeholder for the summary – research question,
-      method and main findings in three or four sentences.</div>
+      <div class="summary"><b>In short:</b> The paper asks whether water scarcity is linked to slower
+      economic growth. Using data on about 170 countries over five decades, the authors find a negative
+      correlation: when a country uses a larger share of its available water, its economy tends to grow
+      a bit more slowly.</div>
       <svg class="wave" viewBox="0 0 1200 46" preserveAspectRatio="none">
         <path d="M0,24 C200,46 400,2 600,22 C800,42 1000,6 1200,24 L1200,46 L0,46 Z"
               fill="#ffffff"/>
@@ -823,6 +825,8 @@ with tab_questions:
     section("Test yourself", "Questions",
             "Three exam-style questions. Think first, then open the answer.")
     QUESTIONS = {
+        1: "Do you see any problems with using water scarcity on the right-hand side (RHS) of the "
+           "equation? What are possible problems, in your opinion?",
         3: "Consider rainfall as a possible instrument to overcome the shortcomings of the water "
            "scarcity measure. Why could it be a good instrument? Why not?",
     }
@@ -842,6 +846,14 @@ with tab_questions:
                 st.markdown(QUESTIONS[i])
             else:
                 placeholder("Question text.")
+            if i == 1:
+                # The paper's main regression (Table 3), scarcity highlighted: the RHS variable in question
+                st.latex(r"""\begin{aligned}\text{GDP growth}_{c,t} ={}& \textcolor{#c0392b}{\beta\,\textbf{Scarcity}_{c,t}} \\
+                             &+ \gamma_1 \ln(\text{Water use per person})_{c,t} \\
+                             &+ \gamma_2 \ln(\text{GDP per person})_{c,t} \\
+                             &+ \alpha_c + \delta_t + \varepsilon_{c,t}\end{aligned}""")
+                st.caption("The paper's main regression (Table 3). c = country, t = year; α and δ are country "
+                           "and year fixed effects; ε is the error.")
             if i == 3:
                 svg_figure("rainfall_iv_question.svg")
             with st.expander("Show answer"):
