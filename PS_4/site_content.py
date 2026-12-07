@@ -248,6 +248,11 @@ def model_comparison(table3, ext_coefs):
                 hovertemplate=(f"<b>{COMPARE[k]}</b><br>If {change}:<br>GDP growth "
                                f"{_num(e)} points{_stars(r['p'])}<br>95 % interval: {_num(e - ci)} to "
                                f"{_num(e + ci)}<extra></extra>")), row=1, col=col)
+    # A dot in the outer half of the axis gets its number on the inner side, so it is not cut off
+    for t in fig.data:
+        x = t.x[0]
+        if abs(x) > widest / 2:
+            t.textposition = "top left" if x > 0 else "top right"
     rng = [-widest * 1.15, widest * 1.15]
     fig.update_xaxes(range=rng, layer="below traces", zeroline=True, zerolinecolor="#5b6b7b", zerolinewidth=1.5,
                      gridcolor="#e3e9ef", fixedrange=True, title_text="Change in GDP growth (percentage points)")

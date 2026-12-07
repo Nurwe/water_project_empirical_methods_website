@@ -437,7 +437,7 @@ st.markdown(
         Serafín Martínez Jaramillo · BIS Working Papers No 1314, December 2025
       </div>
       <div class="summary"><b>In short:</b> The paper asks whether water scarcity is linked to slower
-      economic growth. Using data on about 170 countries over five decades, the authors find a negative
+      economic growth. The authors find a negative
       correlation: when a country uses a larger share of its available water, its economy tends to grow
       a bit more slowly.</div>
       <svg class="wave" viewBox="0 0 1200 46" preserveAspectRatio="none">
