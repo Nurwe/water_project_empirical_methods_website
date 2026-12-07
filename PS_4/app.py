@@ -462,36 +462,6 @@ with tab_paper:
             "and make it scarcer. Knowing how water scarcity is linked to growth helps us see "
             "how this could affect economic growth in the future.")
 
-        section("Theory", "How can water affect the economy?")
-        st.markdown(
-            "The authors start from a simple idea. What a country produces depends on its machines "
-            "and buildings (capital), its workers (labour), and how efficiently it combines them "
-            "(productivity). The authors add **water** to this list, and water matters in two ways:\n\n"
-            "- **Directly:** water is an input of its own, because farms, factories and households "
-            "need it to produce.\n"
-            "- **Indirectly:** water makes machines and workers more productive.\n\n"
-            "The scarcer water is, the less each extra unit adds to output, because getting it "
-            "becomes harder and more costly.")
-        with st.expander("Show the formula"):
-            # One line on normal screens, two lines on narrow ones (switched in style.css)
-            with st.container(key="formula_wide"):
-                st.latex(r"Y_{c,t} = TFP_{c,t}\left(\frac{W_{c,t}}{1+WS_{c,t}}\right)^{1-\alpha-\theta}"
-                         r"\big(K_{c,t}\,p(W_{c,t})\big)^{\alpha}\big(L_{c,t}\,h(W_{c,t})\big)^{\theta}")
-            with st.container(key="formula_narrow"):
-                st.latex(r"\begin{aligned}Y_{c,t} ={}& TFP_{c,t}\left(\frac{W_{c,t}}{1+WS_{c,t}}\right)^{1-\alpha-\theta}"
-                         r"\\ &\times \big(K_{c,t}\,p(W_{c,t})\big)^{\alpha}\big(L_{c,t}\,h(W_{c,t})\big)^{\theta}\end{aligned}")
-            st.markdown(
-                "*Y* = output, *TFP* = productivity, *K* = capital, *L* = workers, *W* = water use, "
-                "*WS* = water scarcity, for country *c* in year *t*. *α* and *θ* are the shares of "
-                "output that go to capital and labour. *p(·)* and *h(·)* show how water makes "
-                "capital and workers more productive.")
-
-        section("Approach", "Method")
-        placeholder("Data, specification and identifying assumptions.")
-
-        section("Argument", "Main arguments")
-        placeholder("The paper's key arguments.")
-
     with col_facts:
         with st.container(border=True):
             st.markdown("**At a glance**")
@@ -499,6 +469,38 @@ with tab_paper:
             st.metric("Countries", facts["iso3"].nunique())
             st.metric("Years", f"{facts['year'].min()}–{facts['year'].max()}")
             st.metric("Country-years", f"{len(facts):,}")
+
+    # Everything below Background uses the full width (no empty column next to it)
+    section("Theory", "How can water affect the economy?")
+    st.markdown(
+        "The authors start from a simple idea. What a country produces depends on its machines "
+        "and buildings (capital), its workers (labour), and how efficiently it combines them "
+        "(productivity). The authors add **water** to this list, and water matters in two ways:\n\n"
+        "- **Directly:** water is an input of its own, because farms, factories and households "
+        "need it to produce.\n"
+        "- **Indirectly:** water makes machines and workers more productive.\n\n"
+        "The scarcer water is, the less each extra unit adds to output, because getting it "
+        "becomes harder and more costly.")
+    with st.expander("Show the formula"):
+        # One line on normal screens, two lines on narrow ones (switched in style.css)
+        with st.container(key="formula_wide"):
+            st.latex(r"Y_{c,t} = TFP_{c,t}\left(\frac{W_{c,t}}{1+WS_{c,t}}\right)^{1-\alpha-\theta}"
+                     r"\big(K_{c,t}\,p(W_{c,t})\big)^{\alpha}\big(L_{c,t}\,h(W_{c,t})\big)^{\theta}")
+        with st.container(key="formula_narrow"):
+            st.latex(r"\begin{aligned}Y_{c,t} ={}& TFP_{c,t}\left(\frac{W_{c,t}}{1+WS_{c,t}}\right)^{1-\alpha-\theta}"
+                     r"\\ &\times \big(K_{c,t}\,p(W_{c,t})\big)^{\alpha}\big(L_{c,t}\,h(W_{c,t})\big)^{\theta}\end{aligned}")
+        st.markdown(
+            "*Y* = output, *TFP* = productivity, *K* = capital, *L* = workers, *W* = water use, "
+            "*WS* = water scarcity, for country *c* in year *t*. *α* and *θ* are the shares of "
+            "output that go to capital and labour. *p(·)* and *h(·)* show how water makes "
+            "capital and workers more productive.")
+
+    section("Approach", "Method")
+    placeholder("Data, specification and identifying assumptions.")
+
+    section("Argument", "Main arguments")
+    placeholder("The paper's key arguments.")
+
 
 # --- Tab 2: interactive data exploration ---
 with tab_data:
