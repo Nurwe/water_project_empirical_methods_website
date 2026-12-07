@@ -8,6 +8,10 @@ import pycountry
 import streamlit as st
 import streamlit.components.v1 as components
 
+import sys
+sys.path.insert(0, str(Path(__file__).parent))  # so site_content.py is found
+import site_content  # texts, extension table, model comparison chart, questions
+
 st.set_page_config(page_title="Water Scarcity and Growth", page_icon="💧", layout="wide")
 
 # Page styling (fonts, header banner, tabs, cards) lives in style.css
@@ -498,10 +502,10 @@ with tab_paper:
             "capital and workers more productive.")
 
     section("Approach", "Method")
-    placeholder("Data, specification and identifying assumptions.")
+    site_content.paper_method()
 
     section("Argument", "Main arguments")
-    placeholder("The paper's key arguments.")
+    site_content.paper_arguments()
 
 
 # --- Tab 2: interactive data exploration ---
@@ -647,7 +651,7 @@ with tab_data:
 # --- Tab 3: main results ---
 with tab_results:
     section("Findings", "Main results")
-    placeholder("The paper's main results and the arguments behind them.")
+    site_content.main_results(load_result("table3"), load_result("fit"))
 
     section("The paper", "Main table",
             "Table 3 of the paper: yearly GDP growth and water scarcity. "
@@ -693,7 +697,7 @@ with tab_results:
                    f"growth below −{-FIT_RANGE[0]} % or above {FIT_RANGE[1]} % are not shown.")
 
     section("Our work", "Extension")
-    placeholder("Our extension's results.")
+    site_content.extension(load_extension("coefs"), load_extension("growth_parts"), load_result("table3"))
 
     section("Our work", "What drives growth, year by year",
             "Each bar splits one year's GDP growth into the pieces of our extension's regression: "
@@ -827,6 +831,7 @@ with tab_questions:
     QUESTIONS = {
         1: "Do you see any problems with using water scarcity on the right-hand side (RHS) of the "
            "equation? What are possible problems, in your opinion?",
+        2: site_content.QUESTION_2,
         3: "Consider rainfall as a possible instrument to overcome the shortcomings of the water "
            "scarcity measure. Why could it be a good instrument? Why not?",
     }
@@ -857,7 +862,7 @@ with tab_questions:
             if i == 3:
                 svg_figure("rainfall_iv_question.svg")
             with st.expander("Show answer"):
-                placeholder("Answer.")
+                st.markdown(site_content.ANSWERS[i])
                 if i == 3:
                     svg_figure("rainfall_iv_solution.svg")
                     # Pick any country: scarcity barely reacts to rainfall from year to year
