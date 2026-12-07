@@ -216,3 +216,11 @@ table.reg tbody.stats { border-top: 1px solid var(--navy); }
   table.reg th, table.reg td { padding: 0.35rem 0.25rem; }
   .katex-display { font-size: 0.66em; }
 }
+
+/* Production function (Paper tab): one line on normal screens, two lines on narrow ones */
+.st-key-formula_wide .katex-display { font-size: 0.85em; }
+.st-key-formula_narrow { display: none !important; }
+@media (max-width: 960px) {
+  .st-key-formula_wide { display: none !important; }
+  .st-key-formula_narrow { display: block !important; }
+}
