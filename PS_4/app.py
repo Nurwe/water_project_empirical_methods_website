@@ -823,10 +823,8 @@ with tab_questions:
     section("Test yourself", "Questions",
             "Three exam-style questions. Think first, then open the answer.")
     QUESTIONS = {
-        3: "Someone suggests using a country's own rainfall as an instrument for water scarcity. "
-           "The idea: a dry year makes water scarcer, and nobody can choose the weather. "
-           "Why might rainfall not be a good instrument here? Think about both conditions "
-           "a valid instrument has to meet.",
+        3: "Consider rainfall as a possible instrument to overcome the shortcomings of the water "
+           "scarcity measure. Why could it be a good instrument? Why not?",
     }
     for i in range(1, 4):
         with st.container(border=True):
