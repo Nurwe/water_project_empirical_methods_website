@@ -180,15 +180,6 @@ def country_chart(one, names):
             line=dict(color=color, width=2.2, dash="dot" if info["source"] == "added" else "solid"),
             marker=dict(size=4, color=color), connectgaps=False,
             hovertemplate=f"{n}: %{{customdata:{info['fmt']}}}{info['suffix']}<extra></extra>"))
-    # Drought spells shaded
-    spans = []
-    for yr in one.loc[one["drought"] == 1, "year"]:
-        if spans and yr == spans[-1][1] + 1:
-            spans[-1][1] = yr
-        else:
-            spans.append([yr, yr])
-    for a, b in spans:
-        fig.add_vrect(x0=a - 0.5, x1=b + 0.5, fillcolor="#e8a33d", opacity=0.16, line_width=0, layer="below")
     # Play button: frame for each year shows the lines up to that year
     years = one["year"].tolist()
     fig.frames = [go.Frame(name=str(yr), data=[go.Scatter(x=x[x <= yr], y=y[x <= yr], customdata=c[x <= yr])
@@ -563,7 +554,7 @@ with tab_data:
             st.caption(("The variables have different units, so each line runs from the country's lowest year (0) "
                         "to its highest (100). Hover to see the real values. " if scaled else "")
                        + "Press ▶ to watch the lines build up year by year. Dotted lines: data we added. "
-                       "Shaded years: drought. Gaps: no data that year.")
+                       "Gaps: no data that year.")
         else:
             placeholder("Pick at least one variable above.")
         st.caption(SOURCE_NOTE)
