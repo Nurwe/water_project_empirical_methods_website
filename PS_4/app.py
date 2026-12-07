@@ -826,6 +826,15 @@ with tab_questions:
         3: "Consider rainfall as a possible instrument to overcome the shortcomings of the water "
            "scarcity measure. Why could it be a good instrument? Why not?",
     }
+    FIG_DIR = Path(__file__).parent / "figures"
+
+    def svg_figure(name):
+        """Diagram as inline SVG (sharp at any size; st.image would turn it into a blurry JPG)."""
+        # One line, so markdown doesn't break the HTML at blank lines or treat indents as code
+        svg = " ".join(line.strip() for line in (FIG_DIR / name).read_text(encoding="utf-8").splitlines())
+        st.markdown(f'<div style="max-width:600px;margin:0.25rem 0 0.75rem">{svg}</div>',
+                    unsafe_allow_html=True)
+
     for i in range(1, 4):
         with st.container(border=True):
             st.markdown(f"**Question {i}**")
@@ -833,8 +842,24 @@ with tab_questions:
                 st.markdown(QUESTIONS[i])
             else:
                 placeholder("Question text.")
+            if i == 3:
+                svg_figure("rainfall_iv_question.svg")
             with st.expander("Show answer"):
                 placeholder("Answer.")
+                if i == 3:
+                    svg_figure("rainfall_iv_solution.svg")
+                    # Pick any country: scarcity barely reacts to rainfall from year to year
+                    q3_panel = load_panel()
+                    q3_countries = sorted(q3_panel["country"].unique())
+                    q3_country = st.selectbox("Country", q3_countries, key="q3_country",
+                                              index=q3_countries.index("Switzerland"))
+                    q3_one = q3_panel[q3_panel["country"] == q3_country].sort_values("year")
+                    fig_q3, _ = country_chart(q3_one, ["Water scarcity: % of renewable resources",
+                                                       "Rainfall compared with normal (SPI)"])
+                    st.plotly_chart(fig_q3, use_container_width=True, key="q3_chart",
+                                    config={"displayModeBar": False})
+                    st.caption("Each line runs from the country's lowest year (0) to its highest (100). "
+                               "Hover to see the real values. Gaps: no data that year.")
 
 # --- Footer ---
 st.markdown(

@@ -1,0 +1,51 @@
+<svg viewBox="0 0 760 356" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="Solution version: rainfall is not caused by growth, which is good, but it is a weak instrument because storage and irrigation buffer dry years, and it affects growth directly through crops, hydropower and floods, so the exclusion restriction fails."
+     style="width:100%;height:auto;font-family:Inter,system-ui,sans-serif">
+  <defs>
+    <marker id="m-navy" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#14304f"/></marker>
+    <marker id="m-blue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f7fbf"/></marker>
+    <marker id="m-slate" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#8795a6"/></marker>
+    <marker id="m-coral" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#e07a5f"/></marker>
+  </defs>
+
+  <rect x="20" y="146" width="180" height="62" rx="14" fill="#e3f0fa"/>
+  <text x="110" y="174" text-anchor="middle" font-size="16" font-weight="600" fill="#1f5f8f">Rainfall</text>
+  <text x="110" y="194" text-anchor="middle" font-size="11.5" fill="#2e8b57">✓ not caused by growth</text>
+
+  <!-- Weak first stage: thin arrow, buffered by storage and irrigation -->
+  <line x1="202" y1="177" x2="285" y2="177" stroke="#2f7fbf" stroke-width="1.2" stroke-opacity="0.6" marker-end="url(#m-blue)"/>
+  <text x="244" y="198" text-anchor="middle" font-size="11" font-weight="600" fill="#c9583c">✗ weak</text>
+  <line x1="250" y1="68" x2="244" y2="172" stroke="#8795a6" stroke-width="1.6" stroke-dasharray="5 4"/>
+  <circle cx="244" cy="177" r="3.5" fill="#8795a6"/>
+  <text x="236" y="108" text-anchor="end" font-size="11" fill="#6b7888">storage and irrigation</text>
+  <text x="236" y="122" text-anchor="end" font-size="11" fill="#6b7888">buffer dry years</text>
+
+  <!-- Other factors: affect both scarcity and growth (why OLS is biased) -->
+  <rect x="200" y="14" width="360" height="54" rx="27" fill="#f2f4f7"/>
+  <text x="380" y="36" text-anchor="middle" font-size="13" font-weight="600" fill="#3d4b5c">Other factors</text>
+  <text x="380" y="55" text-anchor="middle" font-size="12" fill="#6b7888">income · technology · water storage · geography</text>
+  <line x1="380" y1="70" x2="380" y2="140" stroke="#8795a6" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-slate)"/>
+  <line x1="520" y1="68" x2="622" y2="140" stroke="#8795a6" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#m-slate)"/>
+  <text x="590" y="96" font-size="11.5" fill="#6b7888">affect both</text>
+
+  <rect x="290" y="146" width="180" height="62" rx="14" fill="#14304f"/>
+  <text x="380" y="174" text-anchor="middle" font-size="16" font-weight="600" fill="#ffffff">Water scarcity</text>
+  <text x="380" y="194" text-anchor="middle" font-size="11.5" fill="#b8c7d8">withdrawals ÷ resources</text>
+
+  <rect x="560" y="146" width="180" height="62" rx="14" fill="#14304f"/>
+  <text x="650" y="174" text-anchor="middle" font-size="16" font-weight="600" fill="#ffffff">GDP growth</text>
+  <text x="650" y="194" text-anchor="middle" font-size="11.5" fill="#b8c7d8">outcome</text>
+
+  <line x1="472" y1="177" x2="555" y2="177" stroke="#14304f" stroke-width="2.4" marker-end="url(#m-navy)"/>
+  <text x="514" y="167" text-anchor="middle" font-size="11" font-weight="600" fill="#14304f">effect we want</text>
+
+  <path d="M600,210 Q515,258 434,214" fill="none" stroke="#e07a5f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#m-coral)"/>
+  <text x="515" y="254" text-anchor="middle" font-size="11.5" font-weight="600" fill="#c9583c">reverse causality</text>
+  <text x="515" y="268" text-anchor="middle" font-size="10.5" fill="#c9583c">growth → more water withdrawn</text>
+
+  <!-- Exclusion fails: rainfall affects growth directly -->
+  <path d="M110,210 C110,345 650,345 650,210" fill="none" stroke="#e07a5f" stroke-width="2.2" marker-end="url(#m-coral)"/>
+  <circle cx="380" cy="311" r="12" fill="#ffffff" stroke="#e07a5f" stroke-width="1.5"/>
+  <path d="M375,306 L385,316 M385,306 L375,316" stroke="#c9583c" stroke-width="2.2"/>
+  <text x="380" y="346" text-anchor="middle" font-size="11.5" fill="#c9583c"><tspan font-weight="600">✗ direct effect on growth:</tspan> crops · hydropower · floods</text>
+</svg>
