@@ -64,11 +64,11 @@ VARIABLES = {
         log=True, fmt=",.1f", suffix=" bn $", low="less capital", high="more capital",
         definition="Value of a country's buildings, machines and equipment (Penn World Table). "
                    "Colours use a log scale."),
-    "Workers": dict(
+    "Labour": dict(
         col="workers", source="added", scale="YlGn", unit="million people employed", lo=0.05, hi=500,
         log=True, fmt=",.2f", suffix=" m", low="fewer workers", high="more workers",
-        definition="Number of people with a job (Penn World Table). Colours use a log scale."),
-    "Rainfall compared with normal (SPI)": dict(
+        definition="Labour = number of people with a job (Penn World Table). Colours use a log scale."),
+    "Rainfall vs average (SPI)": dict(
         col="spi", source="added", scale="BrBG", unit="standard deviations from the 1961–90 normal", lo=-3, hi=3,
         fmt=".2f", suffix="", low="drier than normal", high="wetter than normal",
         definition="Yearly rainfall compared with the country's 1961–90 average. 0 = normal year; "
@@ -276,7 +276,7 @@ def table3_html(t):
 
 
 def result_style(fig):
-    """Shared look of the charts in the Results tab."""
+    """Shared look of the charts in the two results tabs."""
     axis = dict(gridcolor="#e3e9ef", zeroline=True, zerolinecolor="#c9d3dd", fixedrange=True)
     fig.update_xaxes(**axis)
     fig.update_yaxes(**axis)
@@ -288,10 +288,10 @@ def result_style(fig):
     return fig
 
 
-# --- Extension: growth split into the pieces of our regression (files from PS_4/prepare_extension.R) ---
+# --- Extension: growth split into the pieces of our regression (files from PS_4/prepare_results.R) ---
 PIECES = {  # column -> (label, colour)
     "capital": ("Capital", "#4c78a8"),
-    "workers": ("Workers", "#f58518"),
+    "workers": ("Labour", "#f58518"),
     "scarcity": ("Water scarcity", "#0e7c86"),
     "water_use": ("Water use", "#7fb3d5"),
     "drought": ("Drought", "#8c564b"),
@@ -347,10 +347,10 @@ def growth_parts_chart(d, by, split_fe=False, marks=None):
         jump = dict(frame=dict(duration=0, redraw=False), transition=dict(duration=0), mode="immediate")
         fig.update_layout(
             updatemenus=[dict(type="buttons", direction="left", showactive=False, x=0.1, xanchor="right",
-                              y=0, yanchor="top", pad=dict(r=10, t=60), buttons=[
+                              y=0, yanchor="top", pad=dict(r=10, t=45), buttons=[
                                   dict(label="&#9654;", method="animate", args=[None, step]),
                                   dict(label="&#9724;", method="animate", args=[[None], jump])])],
-            sliders=[dict(active=len(xs) - 1, x=0.1, len=0.9, y=0, yanchor="top", pad=dict(b=10, t=50),
+            sliders=[dict(active=len(xs) - 1, x=0.1, len=0.9, y=0, yanchor="top", pad=dict(b=10, t=35),
                           currentvalue=dict(prefix="Up to ", font=dict(size=14, color=NAVY)),
                           steps=[dict(label=str(x), method="animate", args=[[str(x)], jump]) for x in xs])])
         fig.update_xaxes(range=[min(xs) - 1, max(xs) + 1])
@@ -364,21 +364,21 @@ def growth_parts_chart(d, by, split_fe=False, marks=None):
     fig.update_xaxes(gridcolor="#e3e9ef", fixedrange=True)
     fig.update_yaxes(title="Contribution to GDP growth (percentage points)", gridcolor="#e3e9ef",
                      zeroline=False, fixedrange=True)
-    fig.update_layout(barmode="relative", bargap=0.25, height=560 if by == "year" else 460,
-                      margin=dict(l=10, r=10, t=10, b=10), dragmode=False, hovermode="x unified",
+    fig.update_layout(barmode="relative", bargap=0.25, height=500 if by == "year" else 430,  # +50 px for the legend row
+                      margin=dict(l=10, r=10, t=75, b=10), dragmode=False, hovermode="x unified",
                       paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                       font=dict(family=FONT, color="#1b2a3a"),
-                      legend=dict(orientation="h", x=0, y=1.02, yanchor="bottom", traceorder="normal"),
+                      legend=dict(orientation="h", x=0, y=1.04, yanchor="bottom", traceorder="normal"),  # above the plot area
                       hoverlabel=dict(bgcolor="white", bordercolor="#d5dde5", font=dict(family=FONT, size=12)))
     return fig
 
 
-# --- What-if calculator (Results tab): growth of a typical year when the variables change ---
+# --- What-if calculator (Our Extension tab): growth of a typical year when the variables change ---
 WHATIF = [  # (column in growth_parts, label, slider range in % change this year)
     ("scarcity", "Water scarcity", (-30.0, 30.0)),
     ("water_use", "Water use", (-30.0, 30.0)),
     ("capital", "Capital", (-10.0, 20.0)),
-    ("workers", "Workers", (-10.0, 15.0)),
+    ("workers", "Labour", (-10.0, 15.0)),
 ]
 
 
@@ -449,8 +449,8 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-tab_paper, tab_data, tab_results, tab_questions = st.tabs(
-    ["The Paper", "Explore the Data", "Results", "Questions"]
+tab_paper, tab_data, tab_results, tab_extension, tab_questions = st.tabs(
+    ["The Paper", "Explore the Data", "Paper's Results", "Our Extension", "Questions"]
 )
 
 # --- Tab 1: the paper's discussion and main arguments ---
@@ -469,8 +469,8 @@ with tab_paper:
             "how this could affect economic growth in the future.")
 
     with col_facts:
-        with st.container(border=True):
-            st.markdown("**At a glance**")
+        with st.container(border=True, key="glance"):  # compact tiles (style.css), so no gap under the text
+            st.markdown("**At a glance: full dataset**")
             facts = load_panel()
             st.metric("Countries", facts["iso3"].nunique())
             st.metric("Years", f"{facts['year'].min()}–{facts['year'].max()}")
@@ -481,7 +481,7 @@ with tab_paper:
     st.markdown(
         "The authors start from a simple idea. What a country produces depends on its machines "
         "and buildings (capital), its workers (labour), and how efficiently it combines them "
-        "(productivity). The authors add **water** to this list, and water matters in two ways:\n\n"
+        "(productivity). The authors add water to this list, and water matters in two ways:\n\n"
         "- **Directly:** water is an input of its own, because farms, factories and households "
         "need it to produce.\n"
         "- **Indirectly:** water makes machines and workers more productive.\n\n"
@@ -646,9 +646,9 @@ with tab_data:
                        hoverlabel=dict(bgcolor="white", bordercolor="#d5dde5", font=dict(family=FONT, size=13)))
     with st.container(border=True):
         st.plotly_chart(fig2, use_container_width=True, key="scatter", config={"displayModeBar": False})
-        st.caption(f"{len(points)} countries with data in {year}. This shows patterns, not causes.")
+        st.caption(f"{len(points)} countries with data in {year}.")
 
-# --- Tab 3: main results ---
+# --- Tab 3: the paper's results ---
 with tab_results:
     section("Findings", "Main results")
     site_content.main_results(load_result("table3"), load_result("fit"))
@@ -657,14 +657,26 @@ with tab_results:
             "Table 3 of the paper: yearly GDP growth and water scarcity. "
             "Our replication gives the same numbers.")
     with st.container(border=True):
-        st.latex(r"""\begin{aligned}\text{GDP growth}_{c,t} ={}& \beta\,\text{Scarcity}_{c,t} \\
-                     &+ \gamma_1 \ln(\text{Water use per person})_{c,t} \\
-                     &+ \gamma_2 \ln(\text{GDP per person})_{c,t} \\
-                     &+ \alpha_c + \delta_t + \varepsilon_{c,t}\end{aligned}""")
-        st.markdown(table3_html(load_result("table3")), unsafe_allow_html=True)
-        st.caption("c = country, t = year; α and δ are country and year fixed effects; ε is the error. "
-                   "Standard errors in parentheses, clustered by country. "
-                   "\\*\\*\\* p < 0.01, \\*\\* p < 0.05, \\* p < 0.10.")
+        # Plain-language summary for everyone; the full regression table for readers who want it
+        site_content.summary_table(load_result("table3"), list(MODELS), 1.0,
+                                   "If scarcity is 1 percentage point higher, GDP growth is …")
+        with st.expander("Show the full regression table"):
+            # One line on normal screens, several lines on narrow ones (switched in style.css)
+            with st.container(key="table3_eq_wide"):
+                st.latex(r"\text{GDP growth}_{c,t} = \beta\,\text{Scarcity}_{c,t}"
+                         r" + \gamma_1 \ln(\text{Water use per person})_{c,t}"
+                         r" + \gamma_2 \ln(\text{GDP per person})_{c,t}"
+                         r" + \alpha_c + \delta_t + \varepsilon_{c,t}")
+            with st.container(key="table3_eq_narrow"):
+                st.latex(r"""\begin{aligned}\text{GDP growth}_{c,t} ={}& \beta\,\text{Scarcity}_{c,t} \\
+                             &+ \gamma_1 \ln(\text{Water use per person})_{c,t} \\
+                             &+ \gamma_2 \ln(\text{GDP per person})_{c,t} \\
+                             &+ \alpha_c + \delta_t + \varepsilon_{c,t}\end{aligned}""")
+            st.markdown(table3_html(load_result("table3")), unsafe_allow_html=True)
+            st.caption("c = country, t = year; α and δ are country and year fixed effects; ε is the error. "
+                       "Only country-years with data for all variables are used. "
+                       "Standard errors in parentheses, clustered by country. "
+                       "\\*\\*\\* p < 0.01, \\*\\* p < 0.05, \\* p < 0.10.")
 
     section("The paper", "Fitted regression",
             "Choose how water scarcity is measured.")
@@ -696,6 +708,8 @@ with tab_results:
                    f"To keep the chart readable, {len(fit) - len(shown)} of {len(fit):,} country-years with actual "
                    f"growth below −{-FIT_RANGE[0]} % or above {FIT_RANGE[1]} % are not shown.")
 
+# --- Tab 4: our extension ---
+with tab_extension:
     section("Our work", "Extension")
     site_content.extension(load_extension("coefs"), load_extension("growth_parts"), load_result("table3"))
 
@@ -703,12 +717,14 @@ with tab_results:
             "Each bar splits one year's GDP growth into the pieces of our extension's regression: "
             "each variable's coefficient times how much that variable changed.")
     parts_all = load_extension("growth_parts")
-    e1, e2, e3 = st.columns([2, 2.4, 1.3])
+    # All choices on one row, so chart and controls fit on one screen
+    e1, e2, e3, e4 = st.columns([1.5, 2, 1.1, 1.5], vertical_alignment="center")
     countries_ext = sorted(parts_all["country"].unique())
     ext_country = e1.selectbox("Country", countries_ext, index=countries_ext.index("Switzerland"), key="ext_country")
     ext_choice = e2.selectbox("Scarcity measure", list(MODELS.values()), key="ext_model")
     ext_by = e3.radio("Show", ["Every year", "By decade"], key="ext_by")
-    split_fe = st.toggle("Show country and year fixed effects separately", key="ext_split_fe")
+    split_fe = e4.toggle("Fixed effects separately", key="ext_split_fe",
+                         help="Show the country and the year fixed effect as two pieces instead of one.")
     ext_model = list(MODELS.values()).index(ext_choice) + 1
     d_ext = parts_all[(parts_all["model"] == ext_model) & (parts_all["country"] == ext_country)].sort_values("year")
     ce = load_extension("coefs")
@@ -723,21 +739,23 @@ with tab_results:
         else:
             placeholder("No year with all the variables for this country.")
         betas = [("Water scarcity", sc)] + [(PIECES[c][0], ce.loc[t]) for c, t in EXT_TERMS.items()]
-        st.caption("Coefficients used: " + " · ".join(
-            f"{n} {est(r['estimate'])}{stars(r['p'])}" for n, r in betas)
-            + f" (N = {int(ce['n'].iloc[0]):,}). Stars show how significant each coefficient is: "
-            r"\*\*\* p < 0.01, \*\* p < 0.05, \* p < 0.10; no star = not significant. "
-            "Pieces add up to actual growth (♦). "
-            "**Fixed effects:** the country fixed effect (the country's usual growth) plus the year fixed effect "
-            "(shocks shared by all countries that year, e.g. 2009, 2020). "
-            "**Unexplained** is what the model does not explain.")
+        st.caption("Pieces add up to actual growth (♦). Stars show how significant each coefficient is.")
+        with st.expander("How to read this chart"):
+            st.caption("Coefficients used: " + " · ".join(
+                f"{n} {est(r['estimate'])}{stars(r['p'])}" for n, r in betas)
+                + f" (N = {int(ce['n'].iloc[0]):,}). "
+                r"\*\*\* p < 0.01, \*\* p < 0.05, \* p < 0.10; no star = not significant. "
+                "**Fixed effects:** the country fixed effect (the country's usual growth) plus the year fixed "
+                "effect (shocks shared by all countries that year, e.g. 2009, 2020). "
+                "**Unexplained** is what the model does not explain.")
 
     section("Try it", "What if?",
             "Change the variables and see how the model's predicted GDP growth for a typical year of a "
             "country changes. Choose the paper's model (Table 3) or our extension.")
-    wi_kind = st.radio("Model", ["Paper (Table 3)", "Our extension"], horizontal=True, key="wi_kind")
+    # Compact layout: the three choices on one row; sliders on the left, result and chart on the right
+    w0, w1, w2 = st.columns([1.2, 1, 1.4])
+    wi_kind = w0.radio("Model", ["Paper (Table 3)", "Our extension"], horizontal=True, key="wi_kind")
     paper_kind = wi_kind.startswith("Paper")
-    w1, w2 = st.columns(2)
     wi_choice = w2.selectbox("Scarcity measure", list(MODELS.values()), key="wi_model")
     wi_model = list(MODELS.values()).index(wi_choice) + 1
     if paper_kind:
@@ -751,7 +769,8 @@ with tab_results:
                               key=f"wi_country_{'paper' if paper_kind else 'ext'}")
     tag = f"{wi_kind}_{wi_model}_{wi_country}"  # new model/country: sliders start again at its averages
     with st.container(border=True):
-        s1, s2 = st.columns(2)
+        left, right = st.columns([1, 1.3], gap="large")
+        s1 = s2 = left  # all sliders stacked in the left column
         if paper_kind:
             t3 = load_result("table3")
             t3 = t3[t3["model"] == wi_model].set_index("term")
@@ -760,15 +779,15 @@ with tab_results:
             b_w, b_g = t3.loc["lnTotal_water_withdrawal_pc"], t3.loc["lnGDP"]
             typical = row["typical"]
             sc_start = float(round(row["scarcity_avg"], 1))
-            level = s1.slider(f"Water scarcity{stars(b_sc['p'])}: level (% of water withdrawn)", 0.0, 100.0,
+            level = s1.slider(f"Water scarcity{stars(b_sc['p'])}: level (%)", 0.0, 100.0,
                               sc_start, 0.5, key=f"wi_sc_{tag}",
                               help=f"Country's average: {row['scarcity_avg']:.1f} %. Coefficient: {est(b_sc['estimate'])} "
                                    "per percentage point.")
-            w_ch = s2.slider(f"Water use per person{stars(b_w['p'])}: compared with the country's average (%)",
+            w_ch = s2.slider(f"Water use per person{stars(b_w['p'])}: vs. average (%)",
                              -50.0, 100.0, 0.0, 1.0, key=f"wi_w_{tag}",
                              help=f"Country's average: {row['water_pc_avg']:,.0f} m³ per person. "
                                   f"Coefficient: {est(b_w['estimate'])} on the log.")
-            g_ch = s1.slider(f"GDP per person{stars(b_g['p'])}: compared with the country's average (%)",
+            g_ch = s1.slider(f"GDP per person{stars(b_g['p'])}: vs. average (%)",
                              -50.0, 100.0, 0.0, 1.0, key=f"wi_g_{tag}",
                              help=f"Country's average: {row['gdp_pc_avg']:,.0f} US dollars. "
                                   f"Coefficient: {est(b_g['estimate'])} on the log.")
@@ -789,9 +808,9 @@ with tab_results:
             for n, (c, name, (lo, hi)) in enumerate(WHATIF):
                 start = start_of[c] = float(np.clip(round(avg[c], 1), lo, hi))
                 moved[c] = (s1 if n % 2 == 0 else s2).slider(
-                    f"{name}{stars(p_of[c])}: change this year (%)", lo, hi, start, 0.5, key=f"wi_{c}_{tag}",
+                    f"{name}{stars(p_of[c])}: growth this year (%)", lo, hi, start, 0.5, key=f"wi_{c}_{tag}",
                     help=f"Country's average: {avg[c]:+.1f} % per year. Coefficient: {est(beta[c])}.")
-            drought_on = st.toggle(f"Drought this year{stars(p_of['drought'])}", key=f"wi_drought_{tag}")
+            drought_on = left.toggle(f"Drought this year{stars(p_of['drought'])}", key=f"wi_drought_{tag}")
             effects = {name: beta[c] * (moved[c] - start_of[c]) for c, name, _ in WHATIF}
             effects["Drought"] = 100 * beta["drought"] if drought_on else 0.0
             note = ("**Typical year:** the country's fixed effect, the average year effect (a normal year for the "
@@ -800,22 +819,31 @@ with tab_results:
                     "coefficient × change. ")
         effects = {k: round(v, 4) + 0.0 for k, v in effects.items()}  # no "-0.00"
         new = typical + sum(effects.values())
-        m1, m2 = st.columns(2)
-        m1.metric("Typical year (model)", f"{typical:.2f} %")
-        m2.metric("With your changes", f"{new:.2f} %", f"{new - typical:+.2f} points" if abs(new - typical) >= 0.005 else None)
-        fig_w = go.Figure(go.Waterfall(
-            orientation="v", measure=["absolute"] + ["relative"] * len(effects) + ["total"],
-            x=["Typical year", *effects, "With your changes"],
-            y=[typical, *effects.values(), new],
-            text=[f"{typical:.2f}", *[f"{v:+.2f}" for v in effects.values()], f"{new:.2f}"],
-            textposition="outside", connector=dict(line=dict(color="#c9d3dd")),
-            increasing=dict(marker_color="#2e8b57"), decreasing=dict(marker_color="#c0392b"),
-            totals=dict(marker_color="#1d6fa5"), hovertemplate="%{x}: %{text}<extra></extra>"))
-        span = max(abs(typical), abs(new)) + max(1.0, sum(abs(v) for v in effects.values()))
-        fig_w.update_yaxes(title="GDP growth (%)",
-                           range=[min(0, typical, new) - span * 0.3, max(0, typical, new) + span * 0.3])
+        # Headline: typical year → with your changes (difference coloured green/red)
+        diff = new - typical
+        diff_html = (f'<span style="font-size:0.95rem;color:{"#2e8b57" if diff > 0 else "#c0392b"}">'
+                     f'{diff:+.2f} points</span>' if abs(diff) >= 0.005 else "")
+        right.markdown(
+            f'<div style="color:var(--muted);font-size:0.88rem">Predicted GDP growth</div>'
+            f'<div style="display:flex;align-items:baseline;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.3rem">'
+            f'<span style="color:var(--muted)">typical year {typical:.2f} % →</span>'
+            f'<span style="font-size:1.7rem;font-weight:600;color:{NAVY}">{new:.2f} %</span>{diff_html}</div>'
+            f'<div style="color:var(--muted);font-size:0.8rem">Effect of each change on growth (points)</div>',
+            unsafe_allow_html=True)
+        # Sideways bars: one per variable, only its effect (green = faster growth, red = slower)
+        names, vals = list(effects)[::-1], list(effects.values())[::-1]  # first variable on top
+        reach = max(0.5, max(abs(v) for v in vals) * 1.35)
+        fig_w = go.Figure(go.Bar(
+            x=vals, y=names, orientation="h", text=[f"{v:+.2f}" for v in vals], textposition="outside",
+            cliponaxis=False, marker_color=["#2e8b57" if v > 0 else "#c0392b" for v in vals],
+            hovertemplate="%{y}: %{x:+.2f} points<extra></extra>"))
+        fig_w.update_xaxes(range=[-reach, reach], title=None, tickformat="+.1f", zeroline=True,
+                           zerolinecolor="#8a99a8", zerolinewidth=1.5)
+        fig_w.update_yaxes(showgrid=False)
         # One chart per model (own key), so the other model's bars can never stay on the axis
-        st.plotly_chart(result_style(fig_w), use_container_width=True,
+        right.plotly_chart(result_style(fig_w).update_layout(height=40 + 38 * len(vals), bargap=0.35,
+                                                             margin=dict(l=10, r=40, t=0, b=10)),
+                           use_container_width=True,
                         key=f"whatif_chart_{'paper' if paper_kind else 'ext'}",
                         config={"displayModeBar": False})
         st.caption(note + "The fixed effects stay the same when you move a slider, so they cancel out of the "
@@ -824,7 +852,7 @@ with tab_results:
                    + ("Note that in the extension the risk of reverse causality is still present: faster growth "
                       "can itself raise water use and scarcity." if not paper_kind else ""))
 
-# --- Tab 4: exam-style questions ---
+# --- Tab 5: exam-style questions ---
 with tab_questions:
     section("Test yourself", "Questions",
             "Three exam-style questions. Think first, then open the answer.")
@@ -865,14 +893,19 @@ with tab_questions:
                 st.markdown(site_content.ANSWERS[i])
                 if i == 3:
                     svg_figure("rainfall_iv_solution.svg")
-                    # Pick any country: scarcity barely reacts to rainfall from year to year
+                    # Pick any country and judge yourself: scarcity barely reacts to rainfall from year to year
+                    st.markdown('<p style="margin-top:1.2rem;font-weight:600">Try it yourself: do rainfall and '
+                                'water scarcity move together?</p>', unsafe_allow_html=True)  # space below the figure
+                    st.markdown("Pick a country and compare the two lines. If rainfall were a good instrument, "
+                                "dry years would show clearly higher scarcity.")
                     q3_panel = load_panel()
                     q3_countries = sorted(q3_panel["country"].unique())
                     q3_country = st.selectbox("Country", q3_countries, key="q3_country",
                                               index=q3_countries.index("Switzerland"))
                     q3_one = q3_panel[q3_panel["country"] == q3_country].sort_values("year")
                     fig_q3, _ = country_chart(q3_one, ["Water scarcity: % of renewable resources",
-                                                       "Rainfall compared with normal (SPI)"])
+                                                       "Rainfall vs average (SPI)"])
+                    fig_q3.update_layout(height=420)
                     st.plotly_chart(fig_q3, use_container_width=True, key="q3_chart",
                                     config={"displayModeBar": False})
                     st.caption("Each line runs from the country's lowest year (0) to its highest (100). "

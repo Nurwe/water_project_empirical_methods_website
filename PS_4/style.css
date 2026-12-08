@@ -136,7 +136,7 @@ header[data-testid="stHeader"] { background: transparent; }
 .lead { color: var(--muted); font-size: 1.02rem; margin-bottom: 1rem; }
 
 /* Placeholder text */
-.placeholder { color: #8a99a8; font-style: italic; }
+.placeholder { color: #8a99a8; }
 
 /* Demo-data pill */
 .pill {
@@ -157,6 +157,10 @@ header[data-testid="stHeader"] { background: transparent; }
   padding: 0.8rem 1rem;
 }
 [data-testid="stMetricValue"] { color: var(--navy); font-family: "Source Serif 4", Georgia, serif; }
+/* 'At a glance' box (Paper tab): compact tiles, so the box is about as tall as the text beside it */
+.st-key-glance { gap: 0.6rem; }
+.st-key-glance [data-testid="stMetric"] { padding: 0.45rem 0.9rem; }
+.st-key-glance [data-testid="stMetricValue"] { font-size: 1.75rem; line-height: 1.2; }
 
 /* Footer */
 .footer {
@@ -191,13 +195,13 @@ header[data-testid="stHeader"] { background: transparent; }
 
 /* Regression table */
 .reg-wrap { overflow-x: auto; }
-table.reg { width: 100%; border-collapse: collapse; font-size: 0.95rem; color: var(--ink);
+table.reg { width: 100%; border-collapse: collapse; font-size: 0.9rem; color: var(--ink);
   border-top: 2px solid var(--navy); border-bottom: 2px solid var(--navy); }
-table.reg th, table.reg td { border: none; padding: 0.4rem 0.6rem; text-align: center; line-height: 1.4; }
+table.reg th, table.reg td { border: none; padding: 0.2rem 0.6rem; text-align: center; line-height: 1.25; }
 table.reg th:first-child, table.reg td:first-child { text-align: left; }
 table.reg thead th { border-bottom: 1px solid var(--navy); color: var(--navy); font-weight: 600; }
-table.reg tr.group td { font-weight: 600; color: var(--navy); padding-top: 0.8rem; }
-table.reg td span { color: var(--muted); font-size: 0.88rem; }
+table.reg tr.group td { font-weight: 600; color: var(--navy); padding-top: 0.5rem; }
+table.reg td span { color: var(--muted); font-size: 0.82rem; }
 table.reg tbody.stats { border-top: 1px solid var(--navy); }
 
 /* ---------- Phones and narrow windows ---------- */
@@ -208,19 +212,27 @@ table.reg tbody.stats { border-top: 1px solid var(--navy); }
   .hero .sub { font-size: 0.98rem; }
   .hero .kicker { padding-right: 6.5rem; }  /* keep clear of the Copy link button */
   .st-key-share { padding-right: 0.8rem; top: 1rem; }
-  /* Tabs: smaller gaps so all four fit */
-  .stTabs [role="tablist"] { gap: 0.6rem; }
+  /* Tabs: smaller gaps, and all five wrap onto two rows instead of scrolling sideways */
+  .stTabs [role="tablist"] { gap: 0.2rem 0.6rem; flex-wrap: wrap; }
   .stTabs [role="tab"] p { font-size: 0.86rem !important; }
   .legend { max-width: none; margin-left: 0; }
   table.reg { font-size: 0.8rem; }
-  table.reg th, table.reg td { padding: 0.35rem 0.25rem; }
+  table.reg th, table.reg td { padding: 0.18rem 0.25rem; }
   .katex-display { font-size: 0.66em; }
 }
 
 /* Production function (Paper tab): one line on normal screens, two lines on narrow ones */
-.st-key-formula_wide .katex-display { font-size: 0.85em; }
-.st-key-formula_narrow { display: none !important; }
+/* Same for the regressions (Method section, Main table, extension table) */
+.st-key-formula_wide .katex-display, .st-key-regression_wide .katex-display,
+.st-key-table3_eq_wide .katex-display, .st-key-ext_eq_wide .katex-display { font-size: 0.85em; }
+.st-key-formula_narrow, .st-key-regression_narrow, .st-key-table3_eq_narrow,
+.st-key-ext_eq_narrow { display: none !important; }
 @media (max-width: 960px) {
-  .st-key-formula_wide { display: none !important; }
-  .st-key-formula_narrow { display: block !important; }
+  .st-key-formula_wide, .st-key-regression_wide, .st-key-table3_eq_wide { display: none !important; }
+  .st-key-formula_narrow, .st-key-regression_narrow, .st-key-table3_eq_narrow { display: block !important; }
+}
+/* The extension's equation is longer, so it switches to several lines earlier */
+@media (max-width: 1150px) {
+  .st-key-ext_eq_wide { display: none !important; }
+  .st-key-ext_eq_narrow { display: block !important; }
 }
