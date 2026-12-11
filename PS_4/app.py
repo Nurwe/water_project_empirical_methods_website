@@ -750,7 +750,7 @@ with tab_extension:
                 "**Unexplained** is what the model does not explain.")
 
     section("Try it", "What if?",
-            "Change the variables and see how the model's predicted GDP growth for a typical year of a "
+            "Change the variables and see how the model's fitted GDP growth for a typical year of a "
             "country changes. Choose the paper's model (Table 3) or our extension.")
     # Compact layout: the three choices on one row; sliders on the left, result and chart on the right
     w0, w1, w2 = st.columns([1.2, 1, 1.4])
@@ -824,7 +824,7 @@ with tab_extension:
         diff_html = (f'<span style="font-size:0.95rem;color:{"#2e8b57" if diff > 0 else "#c0392b"}">'
                      f'{diff:+.2f} points</span>' if abs(diff) >= 0.005 else "")
         right.markdown(
-            f'<div style="color:var(--muted);font-size:0.88rem">Predicted GDP growth</div>'
+            f'<div style="color:var(--muted);font-size:0.88rem">Fitted GDP growth</div>'
             f'<div style="display:flex;align-items:baseline;gap:0.6rem;flex-wrap:wrap;margin-bottom:0.3rem">'
             f'<span style="color:var(--muted)">typical year {typical:.2f} % →</span>'
             f'<span style="font-size:1.7rem;font-weight:600;color:{NAVY}">{new:.2f} %</span>{diff_html}</div>'
